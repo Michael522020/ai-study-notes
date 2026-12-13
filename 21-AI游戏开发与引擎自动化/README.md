@@ -26,6 +26,10 @@
 | 04 | [引擎选型对照与落地路线](./04-引擎选型对照与落地路线.md) | Unity / 团结 / Godot / Unreal 四选一，按什么标准选？许可证怎么算？ |
 | 05 | [实战：让 AI 独立做完一个小游戏](./05-实战：让AI独立做完一个小游戏.md) | **把路线 A 原样走一遍**：从空目录到一个能玩的游戏 + 27 项无头断言 + Windows 出包。**实测迭代一轮 1.5 分钟**，外加七个新坑 |
 
+> 📦 **本章的产出已随仓库发布**：[`code/wildwater/`](../code/wildwater/) —— 一个完整可玩的 Godot 游戏，
+> 克隆即可跑：`godot --path code/wildwater`，
+> 回归测试 `godot --headless --path code/wildwater --script res://tests/sim_test.gd`（27 项断言）。
+
 ---
 
 ## ⚡ 一张表看懂结论
