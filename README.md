@@ -28,12 +28,14 @@
 | 🧱 AI 平台工程与本地基础设施 | [`20-AI平台工程与本地基础设施/`](./20-AI平台工程与本地基础设施) | 把系统跑起来的那一层：**十一个常驻服务的平台拓扑与依赖编排**、**三信号可观测栈的落地与选型**、**零依赖 WebDAV 与局域网共享**、**虚拟化环境与 apt 版数据库的心智模型差异** |
 | 🎮 AI 游戏开发与引擎自动化 | [`21-AI游戏开发与引擎自动化/`](./21-AI游戏开发与引擎自动化) | 让 AI 真的去驱动一个引擎：**本机 GPU / 工具链 / CDN 实测基线**、**Unity 与团结引擎接入 Claude 的四条路径**、**Godot 无头自动化与确定性回归**、**四引擎选型对照与三条落地路线** |
 
-> 💻 **配套可运行代码**：[`code/`](./code) 目录下有三个可跑的项目 ——
+> 💻 **配套可运行代码**：[`code/`](./code) 目录下有四个可跑的项目 ——
 > `agent-lab/`（三种 Agent 形态的运行时 + 离线评测集）、
 > `hr-agent/`（简历筛查 + 模拟面试 + 合成评测集）、
-> `wildwater/`（**一个完整可玩的游戏**，Godot 4，**27 项无头回归断言**）。
+> `wildwater/`（**一个完整可玩的游戏**，Godot 4，**27 项无头回归断言**）、
+> `wildwater-unity/`（**同一个游戏的 C# 重做版**，团结引擎，**同样 27 项断言**）。
 > `python code/agent-lab/run.py eval` 即可跑通前两个，不需要 API key；
-> 第三个 `godot --headless --path code/wildwater --script res://tests/sim_test.gd` 跑 27 项断言。
+> 后两个用 `godot --headless --path code/wildwater --script res://tests/sim_test.gd`
+> 与 `-executeMethod Wildwater.EditorTools.WildwaterTests.RunAll` 跑同一套断言。
 
 ---
 
@@ -320,6 +322,7 @@
 | [`code/agent-lab/`](./code/agent-lab) | `07-Agent与智能体` | 三种 Agent 形态的运行时（手写 agentic loop）、工具层、预算闸门、10 个离线评测用例 |
 | [`code/hr-agent/`](./code/hr-agent) | `08-AI招聘应用` | 简历筛查流水线、敏感字段屏蔽与偏差审计、模拟面试引擎、5 份合成简历的评测集 |
 | [`code/wildwater/`](./code/wildwater) | `21-AI游戏开发与引擎自动化` | **一个完整可玩的游戏**（Godot 4）：水上摩托 + 洋流 + 鲨鱼 + 潜水 + 连击，**27 项无头回归断言**，零素材依赖 |
+| [`code/wildwater-unity/`](./code/wildwater-unity) | `21-AI游戏开发与引擎自动化` | **同一个游戏的 C# 重做版**（团结引擎 / Unity 2022.3 LTS 底子）：**同样 27 项断言、同样输出格式**，逻辑抽成纯 C# 类 |
 | [`code/agentkit/`](./code/agentkit) | 两者共用 | provider 抽象（真实 / 离线）、定价与成本核算、JSON Schema 严格化与校验、JSONL 轨迹 |
 
 **零依赖跑通（不需要 API key）**：
@@ -335,6 +338,9 @@ godot --headless --path code/wildwater --script res://tests/sim_test.gd   # 27/2
 >
 > `wildwater/` 走的是同一条纪律的另一面：**游戏逻辑本身就是断言的对象**，27 项无头断言覆盖每一条玩家能感知的规则，
 > 并且**同种子两次完整运行的末态逐字段一致** —— 这是它能被 AI 驱动的根本原因。
+>
+> `wildwater-unity/` 是**同一个游戏的 C# 重做版**：**同一套 27 项断言、同样输出格式**，
+> 在 Godot 与团结引擎上**都通过** —— 这证明断言约束的是**游戏设计**，不是实现语言。
 
 ---
 
