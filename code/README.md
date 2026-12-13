@@ -4,16 +4,20 @@
 > [`21-AI游戏开发与引擎自动化`](../21-AI游戏开发与引擎自动化/) 三条主线配套。
 > **笔记讲的是「为什么这么做」，这里的代码是「照着做一遍」。**
 
-## 三个可运行项目
+## 四个可运行项目
 
 | 目录 | 对应笔记 | 跑什么 |
 |---|---|---|
 | `agent-lab/` | 07 章（AI Agent / Agent Bot / Super Agent） | 三种 Agent 形态的运行时、工具层、离线评测集 |
 | `hr-agent/` | 08 章（简历筛查 / 模拟面试） | JD 能力模型、筛查流水线、模拟面试引擎、偏差审计 |
 | `wildwater/` | 21 章（AI 驱动游戏引擎） | **一个完整可玩的游戏**（Godot 4）：水上摩托 + 洋流 + 鲨鱼 + 潜水 + 连击，**27 项无头断言** |
+| `wildwater-unity/` | 21 章（同一游戏的第二实现） | **同一个游戏用 C# 重做一遍**（团结引擎 / Unity 2022.3 LTS 底子），**同样 27 项断言、同样输出格式** |
 
 前两者共用 `agentkit/` 里的 provider 抽象、成本核算、轨迹记录与 JSON Schema 校验。
-`wildwater/` 是独立的一套（Godot + GDScript），**唯一的共同点是有同一种纪律：输出必须机器可读**。
+
+后两者是**同一个游戏的两个实现** —— 用来证明一件事：**那 27 项断言约束的是游戏设计，不是实现语言**。
+`wildwater/` 是 Godot + GDScript，`wildwater-unity/` 是团结引擎 + C#，
+**唯一的共同点是同一种纪律：输出必须机器可读。**
 
 ## 零依赖跑起来
 
@@ -33,7 +37,7 @@ Windows 控制台默认编码是 ACP=936，中文会花屏。脚本里已经 `re
 PYTHONIOENCODING=utf-8 python code/hr-agent/run.py eval
 ```
 
-## 跑那个游戏
+## 跑那个游戏（Godot 版）
 
 `wildwater/` 需要 [Godot 4.4.1](https://godotengine.org)（或任何 4.x）：
 
@@ -53,7 +57,28 @@ godot --headless --path code/wildwater \
       --export-release "Windows Desktop" code/wildwater/build/疯狂水世界.exe
 ```
 
-> 仓库**不含导出的二进制**（97 MB，不适合进 git）；`.godot/` 导入缓存与 `build/` 都已 gitignore。
+## 跑那个游戏（团结引擎 C# 版）
+
+`wildwater-unity/` 需要团结引擎 1.11.x（或 Unity 2022.3 LTS 系）。**不需要任何素材与依赖**，
+所有图形都是运行时生成的贴图（多边形用射线法栅格化成 `Texture2D` 再 `GUI.DrawTexture`）。
+
+```bash
+# 无头跑 27 项回归测试（退出码 0 = 全过）
+"<团结引擎路径>\Editor\Tuanjie.exe" -batchmode -quit -nographics \
+  -projectPath code/wildwater-unity \
+  -executeMethod Wildwater.EditorTools.WildwaterTests.RunAll -logFile -
+
+# 生成场景 + 导出 Windows 版
+"<团结引擎路径>\Editor\Tuanjie.exe" -batchmode -quit -nographics -buildTarget Win64 \
+  -projectPath code/wildwater-unity \
+  -executeMethod Wildwater.EditorTools.BuildScript.BuildWindows -logFile -
+```
+
+> ⚠️ **团结引擎的 batchmode 需要有效许可证**（免费个人版即可，但要先用 Hub 登录并激活）。
+> **Godot 没有这个问题** —— 这是两套栈最实际的差别之一。
+>
+> ⚠️ 仓库**不含导出的二进制**（两版各 97 MB，不适合进 git）；
+> `.godot/` / `Library/` / `build/` / `Temp/` 都已 gitignore。
 
 ## 跑真实模型
 
@@ -76,7 +101,8 @@ python -m pytest            # pyproject.toml 里已配好 pythonpath
 当前基线：**agent-lab 21 项 + hr-agent 25 项测试全绿**；
 两套离线评测 `pass_rate = 1.0`，hr-agent 的硬门槛判对率、证据可回指率、偏差不变性均为 100%。
 
-**Godot 侧**：27 项无头断言全过（`TEST_RESULT=PASS`），含**同种子两次完整运行的状态逐字段一致**。
+**游戏侧**：Godot 与团结引擎**各 27 项无头断言全过**（`TEST_RESULT=PASS`），
+断言文案与输出格式**完全相同**，含**同种子两次完整运行的状态逐字段一致**。
 
 ---
 
@@ -137,6 +163,18 @@ code/
 │   │   └── hud.gd         分数 / 连击 / 氧气 / 计时 / 生命
 │   └── tests/
 │       └── sim_test.gd    27 项无头断言
+├── wildwater-unity/       同一游戏的团结引擎 C# 版
+│   ├── Assets/
+│   │   ├── Scripts/
+│   │   │   ├── GameSim.cs       纯逻辑核心（不依赖 MonoBehaviour / 场景 / 渲染）
+│   │   │   ├── ShapeSprites.cs  运行时生成贴图（圆 / 环 / 多边形 / 背景）
+│   │   │   ├── WorldRenderer.cs IMGUI 绘制
+│   │   │   └── GameBootstrap.cs 入口：相机 / 输入 / 驱动 / 绘制 / HUD
+│   │   └── Editor/
+│   │       ├── WildwaterTests.cs 27 项无头断言
+│   │       └── BuildScript.cs    生成场景 + 出包
+│   ├── Packages/manifest.json
+│   └── ProjectSettings/ProjectVersion.txt
 └── pyproject.toml         pytest 的 pythonpath 配置
 ```
 
@@ -146,6 +184,7 @@ code/
 - **真实模式**：`anthropic>=2.7`（`requirements.txt`）。
 - `hr-agent` 的 PDF 抽取是自带的尽力实现，**只处理有文本层的 PDF**；
   扫描件会返回 `needs_ocr`，不会静默返回空字符串。
+- **游戏侧零依赖**：两个工程都不需要任何美术资源或第三方包。
 
 ## 数据声明
 
