@@ -1,16 +1,19 @@
-# 代码：AI Agent 与 AI 招聘应用的可运行实现
+# 代码：AI Agent、AI 招聘应用与游戏引擎自动化的可运行实现
 
-> 与 [`07-Agent与智能体`](../07-Agent与智能体/) 、[`08-AI招聘应用`](../08-AI招聘应用/) 两章笔记配套。
+> 与 [`07-Agent与智能体`](../07-Agent与智能体/) 、[`08-AI招聘应用`](../08-AI招聘应用/) 、
+> [`21-AI游戏开发与引擎自动化`](../21-AI游戏开发与引擎自动化/) 三条主线配套。
 > **笔记讲的是「为什么这么做」，这里的代码是「照着做一遍」。**
 
-## 两个可运行项目
+## 三个可运行项目
 
 | 目录 | 对应笔记 | 跑什么 |
 |---|---|---|
 | `agent-lab/` | 07 章（AI Agent / Agent Bot / Super Agent） | 三种 Agent 形态的运行时、工具层、离线评测集 |
 | `hr-agent/` | 08 章（简历筛查 / 模拟面试） | JD 能力模型、筛查流水线、模拟面试引擎、偏差审计 |
+| `wildwater/` | 21 章（AI 驱动游戏引擎） | **一个完整可玩的游戏**（Godot 4）：水上摩托 + 洋流 + 鲨鱼 + 潜水 + 连击，**27 项无头断言** |
 
-两者共用 `agentkit/` 里的 provider 抽象、成本核算、轨迹记录与 JSON Schema 校验。
+前两者共用 `agentkit/` 里的 provider 抽象、成本核算、轨迹记录与 JSON Schema 校验。
+`wildwater/` 是独立的一套（Godot + GDScript），**唯一的共同点是有同一种纪律：输出必须机器可读**。
 
 ## 零依赖跑起来
 
@@ -29,6 +32,28 @@ Windows 控制台默认编码是 ACP=936，中文会花屏。脚本里已经 `re
 ```bash
 PYTHONIOENCODING=utf-8 python code/hr-agent/run.py eval
 ```
+
+## 跑那个游戏
+
+`wildwater/` 需要 [Godot 4.4.1](https://godotengine.org)（或任何 4.x）：
+
+```bash
+# 启动游戏
+godot --path code/wildwater
+
+# 无头跑 27 项回归测试（退出码 0 = 全过）
+godot --headless --path code/wildwater --script res://tests/sim_test.gd
+```
+
+游戏本身不需要任何素材与依赖，**所有图形都是 `_draw()` 程序化绘制**。
+导出 Windows 版需要先装导出模板（**目录在 `%APPDATA%\Godot\export_templates\<版本>\`，不在 Local**）：
+
+```bash
+godot --headless --path code/wildwater \
+      --export-release "Windows Desktop" code/wildwater/build/疯狂水世界.exe
+```
+
+> 仓库**不含导出的二进制**（97 MB，不适合进 git）；`.godot/` 导入缓存与 `build/` 都已 gitignore。
 
 ## 跑真实模型
 
@@ -50,6 +75,8 @@ python -m pytest            # pyproject.toml 里已配好 pythonpath
 
 当前基线：**agent-lab 21 项 + hr-agent 25 项测试全绿**；
 两套离线评测 `pass_rate = 1.0`，hr-agent 的硬门槛判对率、证据可回指率、偏差不变性均为 100%。
+
+**Godot 侧**：27 项无头断言全过（`TEST_RESULT=PASS`），含**同种子两次完整运行的状态逐字段一致**。
 
 ---
 
@@ -98,6 +125,18 @@ code/
 │   │   ├── report.py      Markdown 报告
 │   │   └── evals/         合成夹具与评测
 │   └── tests/
+├── wildwater/             Godot 4 游戏（AI 驱动引擎自动化的实战 Demo）
+│   ├── project.godot      gl_compatibility 渲染器（核显可跑）
+│   ├── main.tscn          唯一场景
+│   ├── scripts/
+│   │   ├── game.gd        回合 / 计分 / 碰撞 / 截图入口
+│   │   ├── player.gd      水上摩托：推力 / 水阻 / 潜水状态机
+│   │   ├── shark.gd       鲨鱼：巡逻 / 追击 / 绕圈三态 AI
+│   │   ├── pearl.gd       拾取物
+│   │   ├── world_view.gd  波纹 / 洋流 / 浮游微粒
+│   │   └── hud.gd         分数 / 连击 / 氧气 / 计时 / 生命
+│   └── tests/
+│       └── sim_test.gd    27 项无头断言
 └── pyproject.toml         pytest 的 pythonpath 配置
 ```
 
