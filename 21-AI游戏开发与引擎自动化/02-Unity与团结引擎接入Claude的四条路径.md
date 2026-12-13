@@ -224,6 +224,71 @@ Unity.exe -batchmode -createManualActivationFile
 Unity.exe -batchmode -manualLicenseFile <路径>.ulf
 ```
 
+#### 实测：一条完整可用的 Unity 系 AI 闭环
+
+本机在团结引擎 1.11.3 上实测跑通了这条链路（**激活免费个人许可之后**）：
+
+**第一步**——工程里放一个编辑器脚本（`Assets/Editor/Probe.cs`）：
+
+```csharp
+using UnityEditor;
+using UnityEngine;
+
+public static class Probe
+{
+    public static void Run()
+    {
+        Debug.Log("PROBE_ENGINE_VERSION=" + Application.unityVersion);
+        Debug.Log("PROBE_GRAPHICS_DEVICE=" + SystemInfo.graphicsDeviceName);
+        Debug.Log("PROBE_GRAPHICS_API=" + SystemInfo.graphicsDeviceType);
+        Debug.Log("PROBE_GRAPHICS_MEM_MB=" + SystemInfo.graphicsMemorySize);
+        Debug.Log("PROBE_CPU=" + SystemInfo.processorType);
+        Debug.Log("PROBE_RAM_MB=" + SystemInfo.systemMemorySize);
+        Debug.Log("PROBE_OS=" + SystemInfo.operatingSystem);
+
+        // 确定性算术检查：同样输入必须每次同样输出
+        int acc = 0;
+        for (int i = 1; i <= 1000; i++) { acc = (acc * 31 + i) % 1000003; }
+        Debug.Log("PROBE_HASH_1000=" + acc);
+
+        EditorApplication.Exit(0);
+    }
+}
+```
+
+**第二步**——无头执行：
+
+```bash
+Unity.exe -batchmode -quit -nographics -projectPath <项目目录> \
+          -executeMethod Probe.Run -logFile -
+```
+
+**实测输出**：
+
+```
+PROBE_ENGINE_VERSION=2022.3.62t19
+PROBE_GRAPHICS_DEVICE=Intel(R) Iris(R) Xe Graphics
+PROBE_GRAPHICS_API=Direct3D11
+PROBE_GRAPHICS_MEM_MB=16246
+PROBE_CPU=13th Gen Intel(R) Core(TM) i5-13500H
+PROBE_RAM_MB=32492
+PROBE_OS=Windows 11  (10.0.26300) 64bit
+PROBE_HASH_1000=630221
+```
+
+**三次运行，输出逐字节一致。**
+
+#### 三个必须注意的细节
+
+| 细节 | 说明 |
+|---|---|
+| **`-logFile -` 把日志打到 stdout** | 不加它，日志进文件，**Agent 读不到**。这是 Unity 系最容易忘的一步 |
+| **`-nographics` 会让图形信息变成 `Null Device`** | 实测 `-nographics` 下 `PROBE_GRAPHICS_DEVICE=Null Device`、`API=Null`、显存只剩 128 MB。**要拿真实显卡信息就得去掉这个开关**；但用它能跑编译与测试 |
+| **`EditorApplication.Exit(0)` 不能省** | Unity **构建失败也可能退出 0**。要可靠地表达「成功」，就在脚本里显式退出码 |
+
+> **这套的代价明显高于 Godot 的无头模式**：Unity 系要先把工程导入一遍（`Library/` 首次生成很慢）、要编译 C#、要许可证。**Godot 那边是改完 GDScript 直接跑，秒级反馈。**
+> 但换来的是**真正的 C# 与完整编辑器 API**——要写 Editor 扩展、要打包原生插件、要接企业工具链时，只有这条路走得通。
+
 ### 5.3 但许可证是硬门槛
 
 **Unity 编辑器在 batchmode 下同样需要有效许可证**，没有绕过办法。报错的两种形态：
@@ -243,12 +308,18 @@ BatchMode: Unity has not been activated with a valid License.
 
 | 场景 | 做法 |
 |---|---|
-| 本机交互 | `unity auth login`（浏览器 OAuth 一次）→ `unity license activate` → `unity license status` |
+| **免费个人版（本机走的这条）** | **团结 Hub 图形界面**：启动 Hub → 账号登录 → 偏好设置 → Licenses → 添加 → 个人版激活。**实测成功**，`Product Name: Unity Personal` |
+| 本机交互（国际版） | `unity auth login`（浏览器 OAuth 一次）→ `unity license activate` → `unity license status` |
 | 本机经典 | `Unity.exe -quit -batchmode -serial <序列号> -username <账号> -password <密码>` |
-| 离线 CI | `-createManualActivationFile` 生成 `.alf` → 上传到 `license.unity3d.com/manual` → 下载 `.ulf` → `-manualLicenseFile` 导入 |
+| 离线 CI | `-createManualActivationFile` 生成 `.alf` → 上传到 `license.unity3d.com/manual`（团结是 `license.tuanjie.cn/manual`）→ 下载 `.ulf` → `-manualLicenseFile` 导入 |
 | CI 服务账号 | `UNITY_SERVICE_ACCOUNT_ID` / `UNITY_SERVICE_ACCOUNT_SECRET` 环境变量 + `unity license activate` |
 
 **Unity Personal 许可证在多数 CI 环境里激活不了**——它要求一次交互式浏览器会话。真要跑 CI，得用 Pro / Build Server / 浮动许可证。
+
+> **⚠️ 两个实测出来的坑**：
+>
+> 1. **网页手动上传那条路对免费个人版不友好。** `license.tuanjie.cn/manual` 的表单是**以序列号为主**的（序列号格式 `xx-xxxx-xxxx-xxxx-xxxx-xxxx` 五段），免费个人版没有序列号可填。**本机实测就是卡在这里**——最后走 Hub 图形界面才成。**所以：免费个人版直接用 Hub，别绕网页上传。**
+> 2. **免费个人版是限期的。** 许可文件带 `Expiration Date`，entitlement 清单里有 `com.unity.editor.time-limited-license`。**到期后 batchmode 会原样重演上面那个失败**（`No valid Unity Editor license found`）。**长跑的 CI 必须周期性让许可客户端联网续期**，否则某天构建会突然全挂。
 
 ### 5.4 批处理的五个坑（每一条都会让 CI 假绿）
 
@@ -380,6 +451,10 @@ Unity 的 MCP/CLI 是**按连接实例**工作的，多个 Agent 同时连一个
 | 配置文件写错位置 | CLI 提示「未找到文件」 | `unity mcp configure --list` 会打印每个客户端的**实际**配置路径 |
 | 只在编辑器 GUI 开着时 batchmode | 报 "another Unity instance is running" | 先 `unity close .` |
 | 测试失败但退出码是 0 | CI 假绿 | 按退出码表显式判 8；或看报告 XML |
+| **网页手动上传激活卡在「要序列号」** | 免费个人版没有序列号可填 | **免费版直接用团结 Hub 图形界面**；网页上传这条路是给有序列号的人用的 |
+| **免费个人许可到期后 batchmode 全挂** | 突然全部报 `No valid Unity Editor license found` | 个人版**限期**，CI 要周期性联网续期；别把这当成「环境坏了」 |
+| **日志没加 `-logFile -`** | Agent 什么都读不到 | Unity 系默认把日志写文件；**必须显式打到 stdout** |
+| **`-nographics` 让图形信息变 `Null Device`** | 拿不到真实显卡与 API | 要显卡信息就**去掉**这个开关；但编译与测试可以加 |
 
 ---
 

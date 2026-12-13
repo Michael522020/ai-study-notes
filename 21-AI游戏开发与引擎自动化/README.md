@@ -34,7 +34,7 @@
 | 引擎 | 装得上吗 | AI 驱动方式 | 本机结论 |
 |---|---|---|---|
 | **Godot 4** | ✅ 已装 **4.4.1** | 无头脚本 / SceneTree / 编辑器 MCP | **首选**。已实测跑通 300 帧物理、结果两次运行完全一致、Vulkan Forward+ 实跑成功 |
-| **团结引擎 1.11.3** | ✅ 下载 **3.7 MB/s**，**实测装成 14 GB** | Tuanjie CLI + Codely Bridge / Cowork | **Unity 家族的可行入口**。国际版被 CDN 卡死，团结引擎这条路是通的；**底子是 Unity 2022.3 LTS，且 batchmode 必须先激活许可证** |
+| **团结引擎 1.11.3** | ✅ 下载 **3.7 MB/s**，**实测装成 14 GB**，**免费个人许可已激活** | Tuanjie CLI + Codely Bridge / Cowork | **Unity 家族的可行入口**。国际版被 CDN 卡死，团结引擎这条路是通的；**底子是 Unity 2022.3 LTS；无头 C# 探针实测跑通且两次运行一致** |
 | **Unity 6 国际版** | ❌ Editor 包 404 | 官方 CLI / 官方插件 / 社区 MCP | **工具链能装、编辑器装不上**。`download.unity3d.com` 按地理 302 跳到 `download.unitychina.cn`，该 CDN 不提供国际版编辑器包 |
 | **Unreal Engine 5** | ⚠️ 能启动但别用 | C++ / Blueprint / 编辑器 MCP | **不推荐**。官方基线要 8 GB 显存独显，核显共享显存只有 2~3 GB，Nanite/Lumen/光追全部要关 |
 
