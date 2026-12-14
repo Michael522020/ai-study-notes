@@ -188,8 +188,8 @@ MCP server 是 Claude Code 的子进程，继承 Claude Code 进程的环境。�
       "command": "cmd.exe",
       "args": ["/d", "/c", "npx", "-y", "rea-agents@6.7.0", "mcp"],
       "env": {
-        "REA_OBJDUMP_COMMAND": "E:\\msys2\\mingw64\\bin\\objdump.exe",
-        "REA_JADX_MCP_JAR": "C:\\tools\\jadx\\jadx-headless-mcp-0.7.1-all.jar"
+        "REA_OBJDUMP_COMMAND": "<MSYS2 安装目录>\\mingw64\\bin\\objdump.exe",
+        "REA_JADX_MCP_JAR": "<工具目录>\\jadx\\jadx-headless-mcp-0.7.1-all.jar"
         // ...
       }
     }
@@ -199,7 +199,7 @@ MCP server 是 Claude Code 的子进程，继承 Claude Code 进程的环境。�
 
 ```powershell
 # 用户级环境变量 —— 新开的终端生效
-[Environment]::SetEnvironmentVariable('REA_JADX_MCP_JAR', 'C:\tools\jadx\jadx-headless-mcp-0.7.1-all.jar', 'User')
+[Environment]::SetEnvironmentVariable('REA_JADX_MCP_JAR', '<工具目录>\jadx\jadx-headless-mcp-0.7.1-all.jar', 'User')
 ```
 
 两处都写最稳：`.claude.json` 保证 MCP 进程一定拿到，用户级变量保证你手敲 `rea` CLI 时也拿到。**改完要重启 MCP server**（或重启客户端）才生效。
@@ -456,26 +456,29 @@ if image.arch != "amd64" or image.bits != 64 or image.endian != "little":
 
 ### 7.1 Windows 侧
 
+> **路径约定**：本章所有 `<工具目录>` 指你自己约定的第三方工具根目录（本机是盘符下的 `tools` 子目录），
+> `<MSYS2 安装目录>` 指 MSYS2 的安装根目录。**用占位符而不是真实绝对路径，是为了不把本机磁盘布局写进公开笔记。**
+
 ```powershell
 # 1. JDK 21 + Ghidra 12.1.4（官方 zip 解压即可）
-$env:JAVA_HOME = "C:\tools\jdk-21.0.12.1+1"
+$env:JAVA_HOME = "<工具目录>\jdk-<版本>"
 [Environment]::SetEnvironmentVariable('JAVA_HOME', $env:JAVA_HOME, 'User')
-[Environment]::SetEnvironmentVariable('GHIDRA_INSTALL_DIR', 'C:\tools\ghidra_12.1.4_PUBLIC', 'User')
+[Environment]::SetEnvironmentVariable('GHIDRA_INSTALL_DIR', '<工具目录>\ghidra_<版本>_PUBLIC', 'User')
 
 # 2. 下载 jadx-headless-mcp（注意走 gh，不是 curl）
 gh release download v0.7.1 --repo 1013503897/jadx-headless-mcp `
-   --pattern "jadx-headless-mcp-0.7.1-all.jar" --dir C:\tools\jadx
+   --pattern "jadx-headless-mcp-0.7.1-all.jar" --dir <工具目录>\jadx
 # 校验 SHA-256 = 6e5eacf500b64292bfb73c49797c1958f6ee44646e43e868039ae7feb573ff75
 
 # 3. 其余引擎同理（apktool / platform-tools / wabt），版本见 §3.1
 
 # 4. 环境变量
 foreach ($kv in @{
-  'REA_JADX_MCP_JAR'          = 'C:\tools\jadx\jadx-headless-mcp-0.7.1-all.jar'
-  'REA_APKTOOL_COMMAND'       = 'C:\tools\apktool\apktool.bat'
-  'REA_ADB_PATH'              = 'C:\tools\android\platform-tools\adb.exe'
-  'REA_WABT_BIN_DIRECTORY'    = 'C:\tools\wabt\wabt-1.0.42\bin'
-  'REA_OBJDUMP_COMMAND'       = 'E:\msys2\mingw64\bin\objdump.exe'
+  'REA_JADX_MCP_JAR'          = '<工具目录>\jadx\jadx-headless-mcp-0.7.1-all.jar'
+  'REA_APKTOOL_COMMAND'       = '<工具目录>\apktool\apktool.bat'
+  'REA_ADB_PATH'              = '<工具目录>\android\platform-tools\adb.exe'
+  'REA_WABT_BIN_DIRECTORY'    = '<工具目录>\wabt\wabt-<版本>\bin'
+  'REA_OBJDUMP_COMMAND'       = '<MSYS2 安装目录>\mingw64\bin\objdump.exe'
   'REA_BROWSER_EXECUTABLE'    = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 }) { [Environment]::SetEnvironmentVariable($kv.Key, $kv.Value, 'User') }
 
