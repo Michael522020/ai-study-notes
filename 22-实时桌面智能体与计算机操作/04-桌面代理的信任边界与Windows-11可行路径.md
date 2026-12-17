@@ -311,23 +311,49 @@ macOS 版的 NanoSkydive 专门写了一个 `latin_keyboard()` 来切换到拉�
 | 桌面 Agent 的模型 | ✅ **本地 Ollama**（纯文本模型，走 OpenAI 兼容端点） |
 | NanoSkydive / MiniSkydive 这类项目 | ✅ **源码可下**（`codeload` 通道可用），只需源码不要 release |
 
-### 6.3 一条最小验证路径（不依赖任何云服务）
+### 6.3 一条最小验证路径（不依赖任何云服务）——**已在本机跑通**
 
-第 03 章提到 NanoSkydive 有 **208 个离线测试，约 3 秒跑完，不需要 API key、不需要屏幕**。
+第 03 章提到 NanoSkydive 有 208 个离线测试、约 3 秒跑完、不需要 API key 也不需要屏幕。
 这是**验证「编排逻辑对不对」的最便宜方式**。
 
-> ⚠️ **本次未在本机执行**：从外部仓库克隆代码并运行，被本机的代码来源策略拦截（未绕过）。
-> 若要执行，路径与命令如下（**需你明确授权**）：
->
-> ```bash
-> git clone https://github.com/TianyuCodings/NanoSkydive.git
-> cd NanoSkydive
-> pip install pytest pillow mss
-> pytest -q            # 期望：208 passed，约 3 秒
-> ```
->
-> 这条命令验证的是**编排逻辑**（命令解析、流式逐行执行、限额、确认语义），
-> **不验证 Windows 桌面注入**（桌面环境不覆盖 Windows）。
+**本机实测（2026-12-17，Windows 11 / Python 3.11.9，用户授权后执行）**：
+
+```bash
+git clone --depth 1 https://github.com/TianyuCodings/NanoSkydive.git
+cd NanoSkydive
+python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple "mss>=10.2,<11"
+python -m pytest -ra --durations=5
+```
+
+```
+186 passed, 1 skipped in 0.96s
+SKIPPED [1] tests\test_robot.py:9: could not import 'mujoco': No module named 'mujoco'
+```
+
+**两个必须知道的偏差**：
+
+| | README 的说法 | 本机实测 |
+|---|---|---|
+| 用例数 | 208 | **186 通过 + 1 跳过**（差的 22 个是 MuJoCo 机械臂用例，要装 `.[robot]` 才被收集） |
+| 耗时 | 约 3 秒 | **0.96 秒** |
+
+**它证明了什么**：命令解析、流式逐行执行、五道限额、确认语义、失败语义、护栏的**判断分支**——✅ 在 Windows 上全过。
+
+**它没证明什么**：**抓屏、指针、按键注入、输入源切换——全部没跑**。
+上游 `tests/test_desktop.py` 的 docstring 写得很清楚：
+*"Everything the desktop would ask the system is faked... Nothing here grabs the screen, moves the pointer, types,
+or changes the input source."*
+
+**还有一个更硬的证据**：直接跑它自带的自检，
+
+```bash
+python desktop.py
+# desktop: needs an X11 display, and a Wayland session cannot be captured. Run inside ./run_x.sh
+```
+
+**Windows 落进了 Linux 分支**——`MAC = sys.platform == 'darwin'` 这一个判断就把 Windows 挡在门外了。
+→ **这正好印证了 §4.3 的估算：移植到 Windows 要动的是「桌面适配层」，
+核心循环 `nano.py` 一行都不用改。**
 
 ---
 
@@ -392,10 +418,15 @@ macOS 版的 NanoSkydive 专门写了一个 `latin_keyboard()` 来切换到拉�
 | Windows API 行为（DPI / UIPI / 安全桌面 / `KEYEVENTF_UNICODE`） | 公开文档口径 | **未在本机实测** |
 | 本机环境与网络约束 | 本机已知条件 | 见本库 09 / 14 主线与相关记忆 |
 | 源码级机制 | 【一手】 | 见 [第 03 章](./03-源码级拆解-900行跑通一个桌面智能体.md) |
+| **§6.3 的离线测试** | **本机实测**（2026-12-17，Windows 11 / Python 3.11.9） | **186 passed, 1 skipped in 0.96 s**；跳过项是 `test_robot.py` 的 mujoco 用例 |
 
-> **本章未做**：没有在本机运行任何外部桌面代理项目；
-> 没有在本机验证 Windows API 行为（DPI / UIPI / `KEYEVENTF_UNICODE`）——
-> 这些属于公开文档口径，**引用前建议在自己的目标机上各写十行最小验证**。
-> §6.3 给出的离线测试命令**需要你授权后执行**。
+> **本章做了什么**：在 Windows 11 上**运行了上游 NanoSkydive 的离线测试套件**（用户授权后执行，
+> 跑的是上游 MIT 许可项目的公开测试，不涉及任何模型调用、不截屏、不注入输入），
+> 并据此确认了 **Windows 移植的第一处改动点**（§6.3）。
+>
+> **本章没做什么**：**没有**在本机跑起一个真实的桌面代理（无 API key、核显跑不动视觉模型循环、
+> 该项目的桌面环境不覆盖 Windows）；**没有**在本机验证 Windows API 行为
+> （DPI 感知 / UIPI / 安全桌面 / `KEYEVENTF_UNICODE`）——这些属公开文档口径，
+> **引用前建议在自己的目标机上各写十行最小验证**。
 
 相关：[[第 01 章]] · [[第 02 章]] · [[第 03 章]]
