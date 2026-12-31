@@ -654,7 +654,6 @@ X-5（禁止在 `core/src/data` 之外 spawn westock）。
 
 ---
 
-**下一章** → 竞品解剖（vn.py / 掘金 / 聚宽 / BigQuant / TradingView / QuantConnect /
-TradingAgents / RQAlpha）、基准套件与性能回归、测试报告与质量基线、PRD 解构
-**四章待写**——进度见 [23 主线 README](./README.md) 的「📖 本目录文档」表。
-　这四章要回答的问题是：**这张对照表的价值不在"谁更好"，而在"每家都做了哪些规则建模"。**
+**下一章** → [27-竞品解剖：八家量化平台的横向对照](./27-竞品解剖-八家量化平台的横向对照.md)
+　vn.py / 掘金 / 聚宽 / BigQuant / TradingView / QuantConnect / TradingAgents / RQAlpha·
+　Hikyuu——**这张对照表的价值不在"谁更好"，而在"每家都做了哪些规则建模"。**
